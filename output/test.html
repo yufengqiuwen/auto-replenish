@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>API Test</title>
+</head>
+<body>
+    <h1>API 测试页面</h1>
+    <div id="result"></div>
+    
+    <script>
+        async function test() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>正在测试...</p>';
+            
+            try {
+                // 测试 1: 直接访问 JSON 文件
+                resultDiv.innerHTML += '<p>测试 1: 访问 JSON 文件...</p>';
+                const response1 = await fetch('泰国采购需求.json?t=' + new Date().getTime());
+                resultDiv.innerHTML += `<p>状态：${response1.status}</p>`;
+                
+                if (response1.ok) {
+                    const data1 = await response1.json();
+                    resultDiv.innerHTML += `<p>✅ JSON 文件访问成功！记录数：${data1.length}</p>`;
+                } else {
+                    resultDiv.innerHTML += `<p>❌ JSON 文件访问失败：${response1.statusText}</p>`;
+                }
+                
+                // 测试 2: 调用 API 刷新
+                resultDiv.innerHTML += '<p>测试 2: 调用 API 刷新...</p>';
+                const response2 = await fetch('/api/refresh?country=泰国', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ country: '泰国' })
+                });
+                resultDiv.innerHTML += `<p>API 状态：${response2.status}</p>`;
+                
+                const data2 = await response2.json();
+                resultDiv.innerHTML += `<p>API 响应：${JSON.stringify(data2, null, 2)}</p>`;
+                
+            } catch (error) {
+                resultDiv.innerHTML += `<p>❌ 错误：${error.message}</p>`;
+            }
+        }
+        
+        window.onload = test;
+    </script>
+</body>
+</html>

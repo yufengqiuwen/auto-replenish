@@ -1,0 +1,50 @@
+# 电商数据自动化采集工具配置
+# 支持多国家/地区数据管理
+
+miaoshou:
+  url: "https://erp.91miaoshou.com"
+  username: "13701066510"
+  password: "wyf2012197212218"
+  # 妙手各国家/店铺配置
+  countries:
+    泰国:
+      filename: "1-妙手泰国.xlsx"
+      shop: "泰国1店"
+    马来西亚:
+      filename: "1-妙手马来西亚.xlsx"
+      shop: "马来西亚1店"  # 待补充
+
+easyboss:
+  url: "https://www.easyboss.com"
+  username: "wangyuf2023@163.com"
+  password: "wyf2012197212218"
+  # EasyBoss各国家/店铺配置
+  countries:
+    泰国:
+      filename: "1-EBOSS泰国.xls"
+      shops: ["泰国本土店-05", "泰国本土店-01"]
+    马来西亚:
+      filename: "1-EBOSS马来西亚.xls"
+      shops: ["马来西亚店-01"]  # 待补充
+
+# 导出配置
+export:
+  download_dir: "./downloads"
+  # 已下载的文件列表（手工导出后放置于此）
+  files:
+    泰国:
+      - "1-妙手泰国.xlsx"
+      - "1-EBOSS泰国.xls"
+
+# 筛选条件模板
+filters:
+  miaoshou:
+    date_range: "近30天"
+    platform: "全选"
+    dimension: "按SKU"
+  
+  easyboss:
+    platform: "全选"
+    sites: "全选"
+    dimension: "按SPU"
+    date_range: "30天内"

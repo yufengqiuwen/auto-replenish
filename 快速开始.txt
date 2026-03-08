@@ -1,0 +1,88 @@
+========================================
+电商自动化补货工具 - Windows 版快速指南
+========================================
+
+✅ 环境已配置完成！
+
+【虚拟环境】
+名称：auto-replenish
+Python 版本：3.10
+位置：D:\Users\Administrator\miniconda3\envs\auto-replenish
+
+【已安装依赖】
+✓ pandas - 数据处理
+✓ openpyxl - Excel 文件操作
+✓ xlrd - Excel 读取
+✓ pyyaml - 配置文件解析
+✓ playwright - 网页自动化（可选）
+
+【数据文件状态】
+✓ Thai/1-妙手泰国.xlsx
+✓ Thai/1-EBOSS泰国.xls
+✓ Thai/3-商品SKU-平台SKU对照表.xlsx
+✓ Thai/4-库存表.xlsx
+✓ Thai/5-采购补充信息表.xlsx
+✓ Malaysian/1-妙手马来西亚.xlsx
+✓ Malaysian/3-商品SKU-平台SKU对照表.xlsx
+✓ Malaysian/4-库存表.xlsx
+✓ Malaysian/5-采购补充信息表.xlsx
+
+【使用方法 - 一键启动】（推荐）
+
+   双击：一键启动.bat
+   
+   自动完成：
+   1. 处理泰国数据
+   2. 处理马来西亚数据
+   3. 启动 Web 服务器
+   
+   访问地址：http://localhost:8080
+   页面功能：切换国家/地区、搜索、编辑、导出
+
+【分步操作】
+
+1. 单独处理某个国家数据：
+   • 处理泰国：双击 process_thai.bat
+   • 处理马来西亚：双击 process_malaysian.bat
+
+2. 仅启动 Web 服务：
+   双击 start_web.bat
+
+【输出文件】
+output\ 目录生成：
+• 泰国采购需求统计表.xlsx
+• 泰国采购需求.json
+• 泰国_合并数据.xlsx
+• 马来西亚采购需求统计表.xlsx
+• 马来西亚采购需求.json
+• 马来西亚_合并数据.xlsx
+• index.html (Web 界面)
+
+【Web 界面功能】
+✓ 国家/地区切换（泰国/马来西亚）
+✓ SKU/名称搜索
+✓ 按采购需求过滤
+✓ 可编辑采购数量、价格、是否敏货
+✓ 实时计算采购金额
+✓ 导出 Excel
+✓ 导出备货单
+
+【注意事项】
+1. 数据文件必须放在 downloads/Thai/或 downloads/Malaysian/子目录
+2. 文件名必须完全匹配（包括扩展名）
+3. Web 服务默认使用 8080 端口
+4. 停止 Web 服务：Ctrl+C 或关闭终端窗口
+5. 最小化窗口可让服务在后台运行
+
+【测试验证】
+✓ 泰国数据：121 SKU（妙手+EBOSS 合并）
+✓ 马来西亚数据：97 SKU（仅妙手）
+
+【如需重新部署】
+删除环境：conda remove -n auto-replenish --all
+重建环境：conda create -n auto-replenish python=3.10 -y
+安装依赖：pip install playwright pyyaml openpyxl pandas xlrd
+
+========================================
+详细使用说明请查看：WINDOWS_SETUP.md
+========================================

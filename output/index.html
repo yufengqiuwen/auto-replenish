@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>采购需求统计表</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container { max-width: 1800px; margin: 0 auto; }
+        h1 { text-align: center; color: #333; margin-bottom: 10px; font-size: 24px; }
+        .subtitle { text-align: center; color: #666; font-size: 14px; margin-bottom: 20px; }
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .stat-card {
+            background: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            flex: 1;
+            min-width: 140px;
+        }
+        .stat-card h3 { font-size: 13px; color: #666; margin-bottom: 5px; }
+        .stat-card .value { font-size: 22px; font-weight: bold; color: #1890ff; }
+        .info-panel {
+            background: #e6f7ff;
+            border: 1px solid #91d5ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .info-panel h3 { color: #096dd9; font-size: 14px; margin-bottom: 10px; }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 10px;
+            font-size: 13px;
+        }
+        .info-item { display: flex; align-items: flex-start; gap: 8px; }
+        .info-item code {
+            background: #fff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+            color: #cf1322;
+            white-space: nowrap;
+        }
+        .controls {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .controls input, .controls select {
+            padding: 6px 10px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .controls button {
+            padding: 6px 16px;
+            background: #1890ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+        .controls button:hover { 
+            background: #40a9ff; 
+            box-shadow: 0 2px 6px rgba(24,144,255,0.3);
+            transform: translateY(-1px);
+        }
+        .controls button.secondary { background: #52c41a; }
+        .controls button.secondary:hover { 
+            background: #73d13d; 
+            box-shadow: 0 2px 6px rgba(82,196,26,0.3);
+        }
+        .controls button.warning { background: #faad14; }
+        .controls button.warning:hover { 
+            background: #ffc53d; 
+            box-shadow: 0 2px 6px rgba(250,173,20,0.3);
+        }
+        
+        /* 表格样式 - 修复配色问题 */
+        table {
+            width: 100%;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-collapse: collapse;
+            font-size: 12px;
+            border: 2px solid #333;  /* 深色外边框 */
+        }
+        th {
+            background: #1890ff;
+            color: white;
+            padding: 10px 8px;
+            text-align: center;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid #0d6efd;  /* 深蓝色边框 */
+        }
+        td { 
+            padding: 8px; 
+            border: 1px solid #999;  /* 深灰色格子线 */
+            text-align: center;
+        }
+        tr:nth-child(even) { 
+            background: #f8f9fa;  /* 浅灰色交替行 */
+        }
+        tr:nth-child(odd) { 
+            background: #ffffff;  /* 白色交替行 */
+        }
+        tr:hover { 
+            background: #e3f2fd;  /* 浅蓝色悬停 */
+        }
+        .sku-col {
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: left;
+        }
+        .name-col {
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: left;
+        }
+        .number { 
+            text-align: right; 
+            font-family: 'Consolas', monospace; 
+        }
+        .positive { 
+            color: #cf1322; 
+            font-weight: bold; 
+        }
+        .zero { 
+            color: #52c41a; 
+        }
+        .editable {
+            background: #fff;
+            border: 2px solid #1890ff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            width: 80px;
+            text-align: right;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+        }
+        .editable:focus { 
+            outline: none; 
+            border-color: #faad14; 
+            background: #fffbe6;
+            box-shadow: 0 0 4px rgba(250,173,20,0.4);
+        }
+        .calc-cell { 
+            background: #f6ffed; 
+            color: #389e0d; 
+            font-weight: bold;
+        }
+        .highlight { 
+            background: #fff7e6 !important; 
+        }
+        .loading { text-align: center; padding: 50px; color: #666; }
+        .error {
+            background: #fff2f0;
+            border: 1px solid #ffccc7;
+            color: #cf1322;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .success {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            color: #52c41a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .total-row { 
+            background: #fff3e0 !important; 
+            font-weight: bold;
+            border-top: 3px solid #333;
+        }
+        .total-row td { 
+            border-top: 3px solid #333;
+            border-bottom: 3px solid #333;
+            background: #fff3e0;
+        }
+        .status-info {
+            background: #f0f3f8;
+            border: 1px solid #d6e4ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 id="page-title">🇹🇭 泰国采购需求统计表</h1>
+        <div class="subtitle">数据来源：妙手 + EasyBoss | 统计周期：近 30 天</div>
+        
+        <div id="message"></div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <h3>总 SKU 数</h3>
+                <div class="value" id="total-sku">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>需采购 SKU 数</h3>
+                <div class="value" id="need-purchase">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>总采购量</h3>
+                <div class="value" id="total-purchase">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>预计采购金额</h3>
+                <div class="value" id="total-amount">-</div>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <h3>📊 字段说明</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <strong>有效销量：</strong>
+                    <span>妙手直接取"有效销量"；EBOSS 计算 <code>销量 - 退款数量</code></span>
+                </div>
+                <div class="info-item">
+                    <strong>库存合计：</strong>
+                    <code>可用库存 + 在途库存</code>
+                </div>
+                <div class="info-item">
+                    <strong>缺货测算：</strong>
+                    <code>有效销量 × 2 - 库存合计</code>（按 2 倍月销量测算）
+                </div>
+                <div class="info-item">
+                    <strong>采购数量：</strong>
+                    <span style="color:#1890ff">📝 可编辑</span>，默认 = 缺货测算
+                </div>
+                <div class="info-item">
+                    <strong>采购价格：</strong>
+                    <span style="color:#1890ff">📝 可编辑</span>，从补充信息表读取，未匹配显示 0
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="country-selector">
+                <label>🌍 国家/地区:</label>
+                <select id="country-select" onchange="switchCountry()">
+                    <option value="泰国">🇹🇭 泰国</option>
+                    <option value="马来西亚">🇲🇾 马来西亚</option>
+                </select>
+            </div>
+            <input type="text" id="search-input" placeholder="搜索 SKU 或名称..." oninput="filterTable()">
+            <select id="filter-select" onchange="filterTable()">
+                <option value="all">全部显示</option>
+                <option value="need">需采购</option>
+                <option value="sufficient">库存充足</option>
+            </select>
+            <button class="secondary" onclick="refreshData()">🔄 刷新数据</button>
+            <button onclick="recalculate()">🧮 重新计算</button>
+            <button class="warning" onclick="exportExcel()">📥 导出 Excel</button>
+            <button class="warning" onclick="exportStockList()">📦 导出备货单</button>
+        </div>
+        
+        <div class="status-info">
+            <strong>💡 使用说明：</strong><br>
+            1. <strong>刷新数据：</strong>点击"🔄 刷新数据"按钮，重新加载最新 JSON 数据<br>
+            2. <strong>更新 Excel：</strong>修改 Excel 文件后，运行 <code>./run.sh</code> 重新生成数据<br>
+            3. <strong>编辑数据：</strong>采购数量、采购价格、是否敏货 列可直接编辑<br>
+            4. <strong>导出数据：</strong>支持导出 Excel 和备货单
+        </div>
+        
+        <div id="table-container">
+            <div class="loading">请选择国家/地区并点击"加载默认数据"</div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // 国家/地区配置
+        const COUNTRY_CONFIG = {
+            '泰国': {
+                flag: '🇹🇭',
+                defaultFile: '泰国采购需求.json',
+                outputName: '泰国采购需求统计表'
+            },
+            '马来西亚': {
+                flag: '🇲🇾',
+                defaultFile: '马来西亚采购需求.json',
+                outputName: '马来西亚采购需求统计表'
+            }
+        };
+        
+        // 表格列定义
+        const TABLE_COLUMNS = [
+            { key: '平台 SKU', title: '平台SKU', class: 'sku-col' },
+            { key: '有效销量', title: '有效销量', class: 'number' },
+            { key: '商品 SKU', title: '商品SKU', class: 'sku-col' },
+            { key: '中文名称', title: '中文名称', class: 'name-col' },
+            { key: '规格', title: '规格', class: '' },  // ✅ 新增：规格列
+            { key: '可用库存', title: '可用库存', class: 'number' },
+            { key: '在途库存', title: '在途库存', class: 'number' },
+            { key: '库存合计', title: '库存合计', class: 'number' },
+            { key: '缺货测算', title: '缺货测算', class: 'number' },
+            { key: '采购数量', title: '采购数量', class: 'number', editable: true },
+            { key: '采购价格', title: '采购价格', class: 'number', editable: true, isPrice: true },
+            { key: '是否敏货', title: '是否敏货', class: '', editable: true, isSelect: true }
+        ];
+        
+        let currentCountry = '泰国';
+        let tableData = [];
+        let filteredData = [];
+        let editedData = {};  // 存储编辑的采购数量
+        let editedPrice = {}; // 存储编辑的采购价格
+        let supplementPriceMap = {}; // 从补充信息表读取的价格映射
+
+        // 切换国家/地区
+        function switchCountry() {
+            currentCountry = document.getElementById('country-select').value;
+            const config = COUNTRY_CONFIG[currentCountry];
+            document.getElementById('page-title').textContent = `${config.flag} ${currentCountry}采购需求统计表`;
+            // 清除旧数据
+            tableData = [];
+            filteredData = [];
+            editedData = {};
+            editedPrice = {};
+            // 自动加载新国家的数据
+            showMessage(`正在加载${config.flag}${currentCountry}数据...`, 'success');
+            loadDefaultData();
+        }
+
+        // 加载默认数据
+        function loadDefaultData() {
+            const config = COUNTRY_CONFIG[currentCountry];
+            
+            // 添加时间戳防止缓存
+            const timestamp = new Date().getTime();
+            const url = config.defaultFile + '?t=' + timestamp;
+            
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) throw new Error('找不到' + currentCountry + '数据文件');
+                    return response.json();
+                })
+                .then(data => {
+                    tableData = processRawData(data);
+                    editedData = {};
+                    editedPrice = {};
+                    processData();
+                    showMessage(config.flag + ' ' + currentCountry + ' 数据加载成功！共 ' + data.length + ' 条记录', 'success');
+                })
+                .catch(err => {
+                    showMessage('⚠️ 加载失败：' + err.message, 'error');
+                    console.error('加载错误:', err);
+                });
+        }
+        
+        // 刷新数据 - 调用 API 重新处理数据
+        async function refreshData() {
+            const config = COUNTRY_CONFIG[currentCountry];
+            showMessage('🔄 正在重新处理 ' + config.flag + currentCountry + ' 数据，请稍候...', 'success');
+            
+            try {
+                // 使用 GET 请求调用 API（避免 POST 的编码问题）
+                const url = '/api/refresh?country=' + encodeURIComponent(currentCountry);
+                const response = await fetch(url, {
+                    method: 'GET'
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 数据处理成功，重新加载
+                    showMessage('✅ ' + config.flag + currentCountry + ' 数据已刷新！共 ' + (result.sku_count || 0) + ' 个 SKU', 'success');
+                    
+                    // 延迟一下再加载新数据
+                    setTimeout(() => {
+                        loadDefaultData();
+                    }, 500);
+                } else {
+                    showMessage('⚠️ ' + config.flag + currentCountry + ' 数据刷新失败：' + result.message, 'error');
+                }
+            } catch (error) {
+                console.error('刷新错误:', error);
+                showMessage('❌ 刷新失败：' + error.message, 'error');
+            }
+        }
+        
+        // 加载补充信息表获取价格
+        async function loadSupplementData() {
+            supplementPriceMap = {};
+            try {
+                // 尝试读取补充信息表
+                const supplementFile = currentCountry === '泰国' ? 
+                    '../downloads/5-采购补充信息表.xlsx' : 
+                    '../downloads/Malaysian/5-采购补充信息表.xlsx';
+                
+                // 由于无法直接读取 xlsx，我们在 processor.py 中已经将价格合并到 JSON
+                // 这里只是预留接口
+            } catch (e) {
+                console.log('补充信息表读取失败:', e);
+            }
+        }
+        
+        // 处理原始数据 - 按有效销量排序
+        function processRawData(data) {
+            return data.map(row => {
+                // 计算缺货测算
+                const effectiveSales = parseFloat(row['有效销量'] || row['汇总销量'] || 0);
+                const availableStock = parseFloat(row['可用库存'] || 0);
+                const transitStock = parseFloat(row['在途库存'] || 0);
+                const totalStock = parseFloat(row['库存合计'] || availableStock + transitStock || 0);
+                const shortageCalc = effectiveSales * 2 - totalStock;
+                const purchaseQty = Math.max(0, shortageCalc);
+                
+                // 确保所有需要的字段存在
+                const processed = {
+                    '平台 SKU': row['平台 SKU'] || '',
+                    '有效销量': effectiveSales,
+                    '商品 SKU': row['商品 SKU'] || row['SKU'] || '',
+                    '中文名称': row['中文名称'] || '',
+                    '规格': row['规格'] || '',  // ✅ 新增：规格列
+                    '可用库存': availableStock,
+                    '在途库存': transitStock,
+                    '库存合计': totalStock,
+                    '缺货测算': shortageCalc,
+                    '采购数量': purchaseQty,  // 默认等于缺货测算
+                    '采购价格': parseFloat(row['采购价格'] || row['单价'] || row['价格'] || 0),
+                    '是否敏货': row['是否敏货'] === '是' ? '是' : '否'  // 默认为否
+                };
+                return processed;
+            }).sort((a, b) => b['有效销量'] - a['有效销量']); // 按有效销量降序排序
+        }
+
+        // 处理数据
+        function processData() {
+            filteredData = [...tableData];
+            updateStats();
+            renderTable();
+        }
+
+        // 更新统计
+        function updateStats() {
+            const total = tableData.length;
+            const needPurchase = tableData.filter(r => r['缺货测算'] > 0).length;
+            const totalPurchase = filteredData.reduce((sum, r, idx) => {
+                const originalIdx = tableData.indexOf(r);
+                const purchase = editedData[originalIdx] !== undefined ? editedData[originalIdx] : r['采购数量'];
+                return sum + purchase;
+            }, 0);
+            
+            let totalAmount = 0;
+            filteredData.forEach((r, idx) => {
+                const originalIdx = tableData.indexOf(r);
+                const purchase = editedData[originalIdx] !== undefined ? editedData[originalIdx] : r['采购数量'];
+                const price = editedPrice[originalIdx] !== undefined ? editedPrice[originalIdx] : r['采购价格'];
+                totalAmount += purchase * price;
+            });
+            
+            document.getElementById('total-sku').textContent = total;
+            document.getElementById('need-purchase').textContent = needPurchase;
+            document.getElementById('total-purchase').textContent = totalPurchase;
+            document.getElementById('total-amount').textContent = '¥' + totalAmount.toFixed(2);
+        }
+
+        // 渲染表格
+        function renderTable() {
+            if (filteredData.length === 0) {
+                document.getElementById('table-container').innerHTML = '<div class="loading">暂无数据</div>';
+                return;
+            }
+            
+            let html = '<table><thead><tr>';
+            TABLE_COLUMNS.forEach(col => {
+                html += `<th>${col.title}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            
+            filteredData.forEach((row, displayIdx) => {
+                const originalIdx = tableData.indexOf(row);
+                const needPurchase = row['缺货测算'] > 0;
+                const rowClass = needPurchase ? 'highlight' : '';
+                
+                html += `<tr class="${rowClass}" data-idx="${originalIdx}">`;
+                
+                TABLE_COLUMNS.forEach(col => {
+                    let value = row[col.key];
+                    let cellClass = col.class || '';
+                    let cellContent = '';
+                    
+                    if (col.editable) {
+                        // 可编辑列
+                        if (col.key === '采购数量') {
+                            const defaultValue = editedData[originalIdx] !== undefined ? editedData[originalIdx] : value;
+                            cellContent = `<input type="number" class="editable" value="${defaultValue}" min="0" onchange="updatePurchase(${originalIdx}, this.value)" oninput="updateRowTotal(${originalIdx})">`;
+                        } else if (col.key === '采购价格') {
+                            const defaultPrice = editedPrice[originalIdx] !== undefined ? editedPrice[originalIdx] : value;
+                            cellContent = `<input type="number" class="editable" value="${defaultPrice}" step="0.01" min="0" onchange="updatePrice(${originalIdx}, this.value)" oninput="updateRowTotal(${originalIdx})">`;
+                        } else if (col.key === '是否敏货') {
+                            const defaultValue = value || '否';
+                            cellContent = `<select class="editable" style="width:60px;" onchange="updateSensitive(${originalIdx}, this.value)">
+                                <option value="否" ${defaultValue === '否' ? 'selected' : ''}>否</option>
+                                <option value="是" ${defaultValue === '是' ? 'selected' : ''}>是</option>
+                            </select>`;
+                        }
+                    } else {
+                        // 普通列
+                        if (col.class === 'number') {
+                            cellContent = value;
+                            if (col.key === '缺货测算') {
+                                cellClass += value > 0 ? ' positive' : ' zero';
+                            }
+                        } else {
+                            cellContent = value || '';
+                        }
+                    }
+                    
+                    html += `<td class="${cellClass}" title="${value}">${cellContent}</td>`;
+                });
+                
+                html += '</tr>';
+            });
+            
+            // 合计行 - 按当前筛选条件汇总
+            html += '<tr class="total-row">';
+            TABLE_COLUMNS.forEach((col, idx) => {
+                if (idx === 0) {
+                    html += '<td style="text-align:center; font-weight:bold;">合计</td>';
+                } else if (col.key === '有效销量') {
+                    const sum = filteredData.reduce((s, r) => s + r['有效销量'], 0);
+                    html += `<td class="number">${sum}</td>`;
+                } else if (col.key === '可用库存') {
+                    const sum = filteredData.reduce((s, r) => s + r['可用库存'], 0);
+                    html += `<td class="number">${sum}</td>`;
+                } else if (col.key === '在途库存') {
+                    const sum = filteredData.reduce((s, r) => s + r['在途库存'], 0);
+                    html += `<td class="number">${sum}</td>`;
+                } else if (col.key === '库存合计') {
+                    const sum = filteredData.reduce((s, r) => s + r['库存合计'], 0);
+                    html += `<td class="number">${sum}</td>`;
+                } else if (col.key === '缺货测算') {
+                    const sum = filteredData.reduce((s, r) => s + Math.max(0, r['缺货测算']), 0);
+                    html += `<td class="number">${sum}</td>`;
+                } else if (col.key === '采购数量') {
+                    const sum = filteredData.reduce((s, r) => {
+                        const originalIdx = tableData.indexOf(r);
+                        const purchase = editedData[originalIdx] !== undefined ? editedData[originalIdx] : r['采购数量'];
+                        return s + purchase;
+                    }, 0);
+                    html += `<td class="number" style="font-weight:bold; color:#1890ff;">${sum}</td>`;
+                } else if (col.key === '采购价格') {
+                    const sum = filteredData.reduce((s, r) => {
+                        const originalIdx = tableData.indexOf(r);
+                        const purchase = editedData[originalIdx] !== undefined ? editedData[originalIdx] : r['采购数量'];
+                        const price = editedPrice[originalIdx] !== undefined ? editedPrice[originalIdx] : r['采购价格'];
+                        return s + purchase * price;
+                    }, 0);
+                    html += `<td class="number" style="font-weight:bold; color:#cf1322;">¥${sum.toFixed(2)}</td>`;
+                } else {
+                    html += '<td></td>';
+                }
+            });
+            html += '</tr>';
+            
+            html += '</tbody></table>';
+            document.getElementById('table-container').innerHTML = html;
+        }
+
+        // 更新采购数量
+        function updatePurchase(idx, value) {
+            editedData[idx] = parseInt(value) || 0;
+            updateTotalRow();
+            updateStats();
+        }
+
+        // 更新采购价格
+        function updatePrice(idx, value) {
+            editedPrice[idx] = parseFloat(value) || 0;
+            updateTotalRow();
+            updateStats();
+        }
+        
+        // 更新是否敏货
+        let editedSensitive = {}; // 存储编辑的是否敏货
+        function updateSensitive(idx, value) {
+            editedSensitive[idx] = value;
+        }
+
+        // 更新行合计（实时计算）
+        function updateRowTotal(idx) {
+            // 实时更新底部合计行
+            updateTotalRow();
+            setTimeout(() => {
+                updateStats();
+            }, 100);
+        }
+
+        // 更新表格底部合计行
+        function updateTotalRow() {
+            const totalRow = document.querySelector('.total-row');
+            if (!totalRow) return;
+            
+            const cells = totalRow.querySelectorAll('td');
+            
+            // 实际单元格分布（根据 renderTable 中的 TABLE_COLUMNS 遍历）：
+            // cells[0]: "合计" 标签（idx=0: 平台 SKU 位置）
+            // cells[1]: 有效销量 ✅ (idx=1)
+            // cells[2]: 商品 SKU (空) (idx=2)
+            // cells[3]: 中文名称 (空) (idx=3)
+            // cells[4]: 规格 (空) (idx=4)
+            // cells[5]: 可用库存 ✅ (idx=5)
+            // cells[6]: 在途库存 ✅ (idx=6)
+            // cells[7]: 库存合计 ✅ (idx=7)
+            // cells[8]: 缺货测算 ✅ (idx=8)
+            // cells[9]: 采购数量 ✅ (idx=9)
+            // cells[10]: 采购价格 ✅ (idx=10)
+            // cells[11]: 是否敏货 (空) (idx=11)
+            
+            // 更新有效销量合计（索引 1）
+            const salesSum = filteredData.reduce((s, r) => s + r['有效销量'], 0);
+            if (cells[1]) cells[1].textContent = salesSum;
+            
+            // 更新可用库存合计（索引 5）
+            const stockSum = filteredData.reduce((s, r) => s + r['可用库存'], 0);
+            if (cells[5]) cells[5].textContent = stockSum;
+            
+            // 更新在途库存合计（索引 6）
+            const transitSum = filteredData.reduce((s, r) => s + r['在途库存'], 0);
+            if (cells[6]) cells[6].textContent = transitSum;
+            
+            // 更新库存合计（索引 7）
+            const totalStockSum = filteredData.reduce((s, r) => s + r['库存合计'], 0);
+            if (cells[7]) cells[7].textContent = totalStockSum;
+            
+            // 更新缺货测算合计（索引 8）
+            const shortageSum = filteredData.reduce((s, r) => s + Math.max(0, r['缺货测算']), 0);
+            if (cells[8]) cells[8].textContent = shortageSum;
+            
+            // 更新采购数量合计（索引 9）
+            const purchaseSum = filteredData.reduce((s, r) => {
+                const originalIdx = tableData.indexOf(r);
+                const purchase = editedData[originalIdx] !== undefined ? editedData[originalIdx] : r['采购数量'];
+                return s + purchase;
+            }, 0);
+            if (cells[9]) {
+                cells[9].textContent = purchaseSum;
+                cells[9].style.fontWeight = 'bold';
+                cells[9].style.color = '#1890ff';
+            }
+            
+            // 更新采购价格合计（总金额）（索引 10）
+            const amountSum = filteredData.reduce((s, r) => {
+                const originalIdx = tableData.indexOf(r);
+                const purchase = editedData[originalIdx] !== undefined ? editedData[originalIdx] : r['采购数量'];
+                const price = editedPrice[originalIdx] !== undefined ? editedPrice[originalIdx] : r['采购价格'];
+                return s + purchase * price;
+            }, 0);
+            if (cells[10]) {
+                cells[10].textContent = '¥' + amountSum.toFixed(2);
+                cells[10].style.fontWeight = 'bold';
+                cells[10].style.color = '#cf1322';
+            }
+        }
+
+        // 重新计算
+        function recalculate() {
+            tableData.forEach((row, idx) => {
+                if (editedData[idx] !== undefined) {
+                    row['采购数量'] = editedData[idx];
+                }
+                if (editedPrice[idx] !== undefined) {
+                    row['采购价格'] = editedPrice[idx];
+                }
+            });
+            renderTable();
+            updateStats();
+            showMessage('重新计算完成！', 'success');
+        }
+
+        // 过滤表格
+        function filterTable() {
+            const search = document.getElementById('search-input').value.toLowerCase();
+            const filter = document.getElementById('filter-select').value;
+            
+            filteredData = tableData.filter(row => {
+                const matchSearch = !search || 
+                    String(row['平台 SKU'] || '').toLowerCase().includes(search) ||
+                    String(row['中文名称'] || '').toLowerCase().includes(search) ||
+                    String(row['商品 SKU'] || '').toLowerCase().includes(search) ||
+                    String(row['规格'] || '').toLowerCase().includes(search);
+                    
+                let matchFilter = true;
+                if (filter === 'need') {
+                    matchFilter = row['缺货测算'] > 0;
+                } else if (filter === 'sufficient') {
+                    matchFilter = row['缺货测算'] <= 0;
+                }
+                
+                return matchSearch && matchFilter;
+            });
+            
+            renderTable();
+            updateStats();
+        }
+
+        // 导出 Excel
+        function exportExcel() {
+            if (filteredData.length === 0) {
+                alert('没有数据可导出');
+                return;
+            }
+            
+            const exportData = filteredData.map((row, i) => {
+                const originalIdx = tableData.indexOf(row);
+                const exportRow = {};
+                
+                // 按照 TABLE_COLUMNS 定义的顺序导出所有列
+                TABLE_COLUMNS.forEach(col => {
+                    let value = row[col.key];
+                    
+                    // 处理可编辑列的值（使用编辑后的值）
+                    if (col.key === '采购数量') {
+                        value = editedData[originalIdx] !== undefined ? editedData[originalIdx] : row['采购数量'];
+                    } else if (col.key === '采购价格') {
+                        value = editedPrice[originalIdx] !== undefined ? editedPrice[originalIdx] : row['采购价格'];
+                    } else if (col.key === '是否敏货') {
+                        value = editedSensitive[originalIdx] !== undefined ? editedSensitive[originalIdx] : row['是否敏货'];
+                    }
+                    
+                    // 添加到导出行
+                    exportRow[col.title] = value;
+                });
+                
+                // 额外添加小计列（采购数量 * 采购价格）
+                const purchaseQty = editedData[originalIdx] !== undefined ? editedData[originalIdx] : row['采购数量'];
+                const purchasePrice = editedPrice[originalIdx] !== undefined ? editedPrice[originalIdx] : row['采购价格'];
+                exportRow['小计'] = (purchaseQty * purchasePrice).toFixed(2);
+                
+                return exportRow;
+            });
+            
+            const config = COUNTRY_CONFIG[currentCountry];
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, currentCountry + '采购需求');
+            XLSX.writeFile(wb, '2-' + config.outputName + '.xlsx');
+        }
+
+        // 导出备货单
+        function exportStockList() {
+            if (filteredData.length === 0) {
+                alert('没有数据可导出');
+                return;
+            }
+            
+            const needPurchaseData = filteredData.filter(row => {
+                const originalIdx = tableData.indexOf(row);
+                const purchase = editedData[originalIdx] !== undefined ? editedData[originalIdx] : row['采购数量'];
+                return purchase > 0;
+            });
+            
+            if (needPurchaseData.length === 0) {
+                alert('当前筛选结果中没有需要采购的记录');
+                return;
+            }
+            
+            const stockList = needPurchaseData.map(row => {
+                const originalIdx = tableData.indexOf(row);
+                const quantity = editedData[originalIdx] !== undefined ? editedData[originalIdx] : row['采购数量'];
+                const price = editedPrice[originalIdx] !== undefined ? editedPrice[originalIdx] : row['采购价格'];
+                return {
+                    '箱号': '',
+                    '商品SKU': row['商品 SKU'],
+                    '平台SKU': row['平台 SKU'],
+                    '中文名称': row['中文名称'],
+                    '数量': quantity,
+                    '单价': price,
+                    '小计': (quantity * price).toFixed(2)
+                };
+            });
+            
+            const ws = XLSX.utils.json_to_sheet(stockList);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '备货单');
+            XLSX.writeFile(wb, currentCountry + '备货单.xlsx');
+            showMessage(`已导出 ${stockList.length} 条${currentCountry}备货记录`, 'success');
+        }
+
+        // 显示消息
+        function showMessage(msg, type) {
+            const el = document.getElementById('message');
+            el.innerHTML = `<div class="${type}">${msg.replace(/\n/g, '<br>')}</div>`;
+            setTimeout(() => el.innerHTML = '', 5000);
+        }
+
+        // 页面加载时自动尝试加载默认数据
+        window.onload = function() {
+            loadDefaultData();
+        };
+    </script>
+</body>
+</html>
